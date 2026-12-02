@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "./StoryCreate.css";
-
+const API = process.env.REACT_APP_API_URL;
 const StoryCreate = ({ onClose, onStoryCreated }) => {
   // TEXT DATA
   const [formData, setFormData] = useState({
@@ -123,7 +123,7 @@ const StoryCreate = ({ onClose, onStoryCreated }) => {
       if (files.audioAr) data.append("audioAr", files.audioAr);
 
       const res = await axios.post(
-        "http://localhost:5000/api/stories/create",
+        `${API}/api/stories/create`,
         data,
         {
           headers: {

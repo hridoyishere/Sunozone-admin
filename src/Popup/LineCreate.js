@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import "../Popup/LineCreate.css";
-
+const API = process.env.REACT_APP_API_URL;
 const LineCreate = ({ onClose, onCreated }) => {
   const [formData, setFormData] = useState({
     title: "",
@@ -84,7 +84,7 @@ const LineCreate = ({ onClose, onCreated }) => {
       if (audio) data.append("audio", audio);
 
       const res = await axios.post(
-        "http://localhost:5000/api/lines/create",
+        `${API}/api/lines/create`,
         data,
         {
           headers: {

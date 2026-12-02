@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import StoryCreate from '../Popup/StoryCreate';
 import StoryEdit from '../Popup/StoryEdit';
-import { allStoriesApi } from '../Api/AllStories';
+import { allStoriesApi } from '../Api/All_Apis';
 import ConfirmationPopup from '../Popup/ConfirmPopup';
+import './Pages.css';
 import './AllStories.css';
 
 const AllStories = () => {
@@ -66,9 +67,17 @@ const AllStories = () => {
     setUpdatedata({storyId, isPublished, type});
   };
 
-  const updateTopStatus = async (storyId, period ,type) => {
+  const updateTopStatus = (storyId, period, type, isTop) => {
     setShowConfirmPopup(true);
-    setUpdatedata({storyId, period, type});
+    setUpdatedata({ storyId, period, type, isTop });
+  };
+
+  const handleTopStatusUpdated = ({ storyId, period, isTop }) => {
+    setStories((currentStories) => currentStories.map((story) => (
+      story._id === storyId
+        ? { ...story, isTop: { ...story.isTop, [period]: isTop } }
+        : story
+    )));
   };
 
   const updateStats = async (storyId, type, increment = true) => {
@@ -100,24 +109,54 @@ const AllStories = () => {
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
+  const publishedCount = stories.filter((story) => story.isPublished).length;
+  const totalViews = stories.reduce((total, story) => total + (Number(story.status?.views) || 0), 0);
+
   if (loading) {
     return (
-      <div className="page-container">
-        <div className="loading-container">
-          <div className="loader"></div>
-          <p>Loading stories...</p>
+      <div className="page-container all-stories-page">
+        <div className="page-header stories-page-header">
+          <div className="stories-heading">
+            <span className="stories-eyebrow">CONTENT MANAGEMENT</span>
+            <div className="skeleton stories-heading-skeleton" />
+            <div className="skeleton stories-subheading-skeleton" />
+          </div>
+          <div className="skeleton stories-button-skeleton" />
+        </div>
+        <div className="table-responsive" aria-label="Loading stories" aria-busy="true">
+          <table className="data-table skeleton-table">
+            <thead>
+              <tr>
+                {['Title & Author', 'Image', 'Stats', 'Top Stories', 'Status', 'Created', 'Actions'].map((heading) => (
+                  <th key={heading}>{heading}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: 5 }, (_, row) => (
+                <tr key={row}>
+                  {Array.from({ length: 7 }, (_, column) => (
+                    <td key={column}>
+                      <div className={`skeleton table-skeleton-block table-skeleton-block-${column}`} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="page-container">
+    <div className="page-container all-stories-page">
       {showConfirmPopup && (
         <ConfirmationPopup 
           updateData={updatedata}
           isOpen={showConfirmPopup}
           onClose={() => setShowConfirmPopup(false)}
+          onSuccess={handleTopStatusUpdated}
           title="Confirm Status Change"
           message="Are you sure you want to toggle the publish status of this story?"
           confirmText="Yes, Toggle"
@@ -143,52 +182,79 @@ const AllStories = () => {
         />
       )}
 
-      <div className="page-header">
-        <div>
+      <div className="page-header stories-page-header">
+        <div className="stories-heading">
+          <span className="stories-eyebrow">CONTENT MANAGEMENT</span>
           <h1>All Stories</h1>
-          <p>Manage all stories in your platform</p>
+          <p>Manage, organize, and track your published content.</p>
         </div>
         <button className="create-story-btn" onClick={() => setShowCreatePopup(true)}>
-          + Create New Story
+          <span aria-hidden="true">+</span> Create story
         </button>
       </div>
 
-      {/* Search and Filters */}
+      <section className="stories-summary" aria-label="Story overview">
+        <article className="summary-card">
+          <span className="summary-label">Total stories</span>
+          <strong>{stories.length}</strong>
+          <span className="summary-detail">In your library</span>
+        </article>
+        <article className="summary-card">
+          <span className="summary-label">Published</span>
+          <strong>{publishedCount}</strong>
+          <span className="summary-detail">Available to readers</span>
+        </article>
+        <article className="summary-card">
+          <span className="summary-label">Total views</span>
+          <strong>{totalViews.toLocaleString()}</strong>
+          <span className="summary-detail">Across all stories</span>
+        </article>
+      </section>
+
       <div className="filters-section">
-        <div className="search-bar">
+        <div className="stories-toolbar">
+          <label className="search-bar">
+            <span className="search-icon" aria-hidden="true" />
           <input
             type="text"
             placeholder="Search by title or author..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
+            aria-label="Search stories by title or author"
           />
+          </label>
+          <div className="stories-result-count">
+            Showing <strong>{filteredStories.length}</strong> of {stories.length} stories
+          </div>
         </div>
         <div className="filter-buttons">
           <button 
             className={`filter-btn ${filterStatus === 'all' ? 'active' : ''}`}
             onClick={() => setFilterStatus('all')}
+            aria-pressed={filterStatus === 'all'}
           >
-            All
+            All <span>{stories.length}</span>
           </button>
           <button 
             className={`filter-btn ${filterStatus === 'published' ? 'active' : ''}`}
             onClick={() => setFilterStatus('published')}
+            aria-pressed={filterStatus === 'published'}
           >
-            Published
+            Published <span>{publishedCount}</span>
           </button>
           <button 
             className={`filter-btn ${filterStatus === 'draft' ? 'active' : ''}`}
             onClick={() => setFilterStatus('draft')}
+            aria-pressed={filterStatus === 'draft'}
           >
-            Draft
+            Draft <span>{stories.length - publishedCount}</span>
           </button>
         </div>
       </div>
 
-      {/* Stories Table */}
       <div className="table-responsive">
-        <table className="data-table">
+        <table className="data-table stories-table">
           <thead>
             <tr>
               <th>Title & Author</th>
@@ -207,7 +273,7 @@ const AllStories = () => {
                   <div className="title-info">
                     <strong className="story-title">{story.title}</strong>
                     <div className="author-name">
-                      ✍️ {typeof story.writer === 'string' ? story.writer : story.writer.name}
+                       {typeof story.writer === 'string' ? story.writer : story.writer.name}
                     </div>
                   </div>
                 </td>
@@ -246,7 +312,7 @@ const AllStories = () => {
                       <input
                         type="checkbox"
                         checked={story.isTop?.allTime || false}
-                        onChange={() => updateTopStatus(story._id, 'allTime',"checkbox")}
+                        onChange={(event) => updateTopStatus(story._id, 'allTime', 'checkbox', event.target.checked)}
                       />
                       All Time
                     </label>
@@ -254,7 +320,7 @@ const AllStories = () => {
                       <input
                         type="checkbox"
                         checked={story.isTop?.year || false}
-                        onChange={() => updateTopStatus(story._id, 'year',"checkbox")}
+                        onChange={(event) => updateTopStatus(story._id, 'year', 'checkbox', event.target.checked)}
                       />
                       Year
                     </label>
@@ -262,7 +328,7 @@ const AllStories = () => {
                       <input
                         type="checkbox"
                         checked={story.isTop?.month || false}
-                        onChange={() => updateTopStatus(story._id, 'month',"checkbox")}
+                        onChange={(event) => updateTopStatus(story._id, 'month', 'checkbox', event.target.checked)}
                       />
                       Month
                     </label>
@@ -270,7 +336,7 @@ const AllStories = () => {
                       <input
                         type="checkbox"
                         checked={story.isTop?.week || false}
-                        onChange={() => updateTopStatus(story._id, 'week',"checkbox")}
+                        onChange={(event) => updateTopStatus(story._id, 'week', 'checkbox', event.target.checked)}
                       />
                       Week
                     </label>

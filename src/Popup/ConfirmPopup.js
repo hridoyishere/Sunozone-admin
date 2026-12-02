@@ -1,7 +1,7 @@
 import React from "react";
 import { useState } from "react";
 import "./ConfirmPopup.css";
-import { data } from "react-router-dom";
+const API = process.env.REACT_APP_API_URL;
 
 const ConfirmationPopup = ({
   isOpen,
@@ -12,6 +12,7 @@ const ConfirmationPopup = ({
   cancelText = "No",
   isDanger = false,
   updateData,
+  onSuccess,
 }) => {
   const [messageText, setMessageText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,28 +24,33 @@ const ConfirmationPopup = ({
     console.log("Confirming action with data:", updateData);
     if (updateData.type === "checkbox") {
       setLoading(true);
-      //for updating top status
-      const { storyId, period } = updateData;
-      const update = await fetch(
-        `http://localhost:5000/api/admin/stories/top/status/${storyId}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
+      try {
+        const { storyId, period } = updateData;
+        const response = await fetch(
+          `${API}/api/admin/stories/top/status/${storyId}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ period }),
           },
-          body: JSON.stringify({ period }),
-        },
-      );
-      const data = await update.json();
-      if (data.success) {
-        setLoading(false);
-        console.log("Top status updated successfully", data);
-        onClose();
-      } else {
-        console.error("Failed to update top status");
-        setMessageText(
-          data.message || "Failed to update top status. Please try again.",
         );
+        const responseData = await response.json();
+
+        if (!response.ok || !responseData.success) {
+          setMessageText(
+            responseData.message || "Failed to update top status. Please try again.",
+          );
+          return;
+        }
+
+        onSuccess?.(updateData, responseData);
+        onClose();
+      } catch (error) {
+        console.error("Failed to update top status:", error);
+        setMessageText("Failed to update top status. Please try again.");
+      } finally {
         setLoading(false);
       }
     } else if (updateData.type === "publish") {

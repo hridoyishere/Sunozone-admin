@@ -39,9 +39,9 @@ const Writers = () => {
             <h3>{writer.name}</h3>
             <p>{writer.email}</p>
             <div className="writer-stats">
-              <div>📝 {writer.stories} stories</div>
-              <div>👥 {writer.followers.toLocaleString()} followers</div>
-              <div>⭐ {writer.rating}</div>
+              <div>{writer.stories} stories</div>
+              <div>{writer.followers.toLocaleString()} followers</div>
+              <div>⭐{writer.rating}</div>
             </div>
             <div className="writer-actions">
               <button className="action-btn">View Profile</button>
